@@ -10,6 +10,7 @@ int main(int argc, char** argv) {
 
     if (!strcmp(argv[1], "-r")) {
         t_rom rom = load_rom_in_memory(argv[2]);
+        disassemble_rom(rom);
         free_rom_from_memory(rom);
     }
 

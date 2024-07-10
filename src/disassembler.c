@@ -1,7 +1,3 @@
-//
-// Created by yraies on 09/07/24.
-//
-
 #include "../includes/disassembler.h"
 
 #define PROGRAM_SPACE 0x200
@@ -10,6 +6,27 @@ struct rom {
     uint8_t* content;
     size_t size;
 };
+
+void decode_op(uint8_t* content, int program_counter) {
+
+    printf("%04X\t %02X%02X\t", program_counter, content[program_counter], content[program_counter + 1]);
+
+    uint8_t first_nibble = content[program_counter] >> 0x4; //First nible of first byte
+    uint8_t second_byte = content[program_counter + 1];
+
+    switch (first_nibble) {
+        case 0x0:
+            switch (second_byte) {
+                case 0xE0: puts("CLS"); break;
+                case 0xEE: puts("RET"); break;
+                default:
+            }
+        break;
+        default: puts("Not yet implemented");
+    }
+
+
+}
 
 t_rom load_rom_in_memory(const char* rom_path) {
 
@@ -51,6 +68,17 @@ t_rom load_rom_in_memory(const char* rom_path) {
 
     return rom;
 }
+
+void disassemble_rom(t_rom rom) {
+
+    printf("Address\tOpcode\tNotes\n");
+
+    for (int program_counter = PROGRAM_SPACE; program_counter < rom->size + PROGRAM_SPACE; program_counter += 2) {
+        decode_op(rom->content, program_counter);
+    }
+
+}
+
 
 void free_rom_from_memory(t_rom rom) {
     free(rom->content);

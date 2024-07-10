@@ -1,7 +1,3 @@
-//
-// Created by yraies on 09/07/24.
-//
-
 #ifndef DISASSEMBLER_H
 #define DISASSEMBLER_H
 
