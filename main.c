@@ -4,7 +4,7 @@
 int main(int argc, char** argv) {
 
     if(argc < 3) {
-        fprintf(stderr, "Usage : ./yabchip8 <arguments> <rom>\n");
+        fprintf(stderr, "Usage :\n ./yabchip8 <flags> <arguments> <rom>\n");
         exit(EXIT_FAILURE);
     }
 
