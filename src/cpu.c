@@ -1,6 +1,7 @@
 #include "../includes/cpu.h"
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -52,6 +53,41 @@ void chip8_reset(t_chip8 chip8) {
 
   memcpy(&chip8->memory[FONTSET_START], fontset, FONTSET_SIZE);
 }
-bool chip8_load_rom(t_chip8 chip8, const char *filename);
-void chip8_cycle(t_chip8 chip8);
-void chip8_update_timers(t_chip8 chip8);
+
+bool chip8_load_rom(t_chip8 chip8, const char *filename) {
+  FILE *rom = fopen(filename, "rb");
+
+  if (rom == NULL) {
+    fprintf(stderr, "Error : failed to open rom %s\n", filename);
+    return false;
+  }
+
+  // Get rom size
+  fseek(rom, 0, SEEK_END);
+  size_t rom_size = ftell(rom);
+  rewind(rom);
+
+  const size_t bytes_read =
+      fread(&chip8->memory[ROM_START], sizeof(uint8_t), rom_size, rom);
+
+  return bytes_read == rom_size;
+}
+
+void chip8_update_timers(t_chip8 chip8) {
+  if (chip8->delay_timer > 0)
+    chip8->delay_timer--;
+  if (chip8->sound_timer > 0)
+    chip8->delay_timer--;
+}
+
+void chip8_cycle(t_chip8 chip8) {
+
+  // Fetch : opcodes are 2 bytes. Need to merge
+  uint16_t opcode = (chip8->memory[chip8->program_counter] << 8) |
+                    chip8->memory[chip8->program_counter + 1];
+
+  // Advance program_counter
+  chip8->program_counter += 2;
+
+  // Decode
+}
