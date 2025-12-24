@@ -2,13 +2,11 @@
 #define DISASSEMBLER_H
 
 #include <stdint.h>
-#include <stdlib.h>
-#include <stdio.h>
 
-typedef struct rom* t_rom;
+typedef struct rom *t_rom;
 
-t_rom load_rom_in_memory(const char* rom_path);
+t_rom load_rom_in_memory(const char *rom_path);
 void disassemble_rom(t_rom rom);
 void free_rom_from_memory(t_rom rom);
 
-#endif //DISASSEMBLER_H
+#endif // DISASSEMBLER_H

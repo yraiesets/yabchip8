@@ -2,7 +2,19 @@ cmake_minimum_required(VERSION 3.28)
 project(yabchip8 C)
 
 set(CMAKE_C_STANDARD 11)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-add_executable(yabchip8 main.c
-        src/disassembler.c
-        includes/disassembler.h)
+find_package(SDL2 REQUIRED)
+
+# Créer le lien symbolique pour compile_commands.json
+if(CMAKE_EXPORT_COMPILE_COMMANDS)
+  execute_process(
+    COMMAND
+      ${CMAKE_COMMAND} -E create_symlink
+      ${CMAKE_BINARY_DIR}/compile_commands.json
+      ${CMAKE_SOURCE_DIR}/compile_commands.json)
+endif()
+
+add_executable(yabchip8 main.c src/disassembler.c includes/disassembler.h)
+
+target_link_libraries(yabchip8 PRIVATE SDL2::SDL2)
