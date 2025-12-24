@@ -80,6 +80,55 @@ void chip8_update_timers(t_chip8 chip8) {
     chip8->delay_timer--;
 }
 
+void chip8_draw_sprite(t_chip8 chip8, uint8_t x_pos, uint8_t y_pos,
+                       uint8_t height) {
+  // Wrapping
+  x_pos %= DISPLAY_WIDTH;
+  y_pos %= DISPLAY_HEIGHT;
+
+  // Flag Collision Reset
+  chip8->registers[0xF] = 0;
+
+  // Draw each line of the sprite
+  for (int row = 0; row < height; row++) {
+    int y = y_pos + row;
+
+    // Stop if we are out of the screen
+    if (y >= DISPLAY_HEIGHT)
+      break;
+
+    // Get spryte byte for the line
+    uint8_t sprite_byte = chip8->memory[chip8->index_register + row];
+
+    // For every pixels of the line (8 pixels = 8 bits)
+    for (int col = 0; col < 8; col++) {
+      int x = x_pos + col;
+
+      // Clip (ignored if off screen)
+      if (x >= DISPLAY_WIDTH)
+        continue;
+
+      // Extract bit from byte (MSB first - so the 7....0)
+      uint8_t sprite_pixel = (sprite_byte >> (7 - col)) & 0x1;
+
+      // If sprite is on
+      if (sprite_pixel) {
+        // Convert (x, y) coordinates to 1D index (skip y rows + x pixels)
+        int display_index = y * DISPLAY_WIDTH + x;
+
+        // Collision detection : if pixel is alrady on
+        if (chip8->display[display_index] == 1)
+          chip8->registers[0xF] = 1; // Collision
+
+        chip8->display[display_index] ^= 1;
+      }
+    }
+  }
+
+  // Signal that we need to draw again
+  chip8->draw_flag = true;
+}
+
 void chip8_cycle(t_chip8 chip8) {
 
   // Fetch : opcodes are 2 bytes. Need to merge
@@ -90,4 +139,40 @@ void chip8_cycle(t_chip8 chip8) {
   chip8->program_counter += 2;
 
   // Decode
+  uint8_t instruction_nibble = (opcode >> 12) & 0x0F;
+  uint16_t nnn = (opcode >> 4) & 0x0FFF;
+  uint8_t nibble = opcode & 0x000F;
+  uint8_t x = (opcode >> 8) & 0x0F;
+  uint8_t y = (opcode >> 4) & 0x0F;
+  uint8_t kk = opcode & 0x00FF;
+
+  // Execute
+  switch (instruction_nibble) {
+
+  case 0x0:
+    if (opcode == 0x00E0)
+      memset(chip8->display, 0,
+             (DISPLAY_HEIGHT * DISPLAY_WIDTH) * sizeof(uint8_t));
+    break;
+
+  case 0x1:
+    chip8->program_counter = nnn;
+    break;
+
+  case 0x6:
+    chip8->registers[x] = kk;
+    break;
+
+  case 0x7:
+    chip8->registers[x] += kk;
+    break;
+
+  case 0xA:
+    chip8->index_register = nnn;
+    break;
+
+  case 0xD:
+    chip8_draw_sprite(chip8, x, y, nibble);
+    break;
+  }
 }

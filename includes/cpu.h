@@ -41,4 +41,6 @@ void chip8_reset(t_chip8 chip8);
 bool chip8_load_rom(t_chip8 chip8, const char *filename);
 void chip8_cycle(t_chip8 chip8);
 void chip8_update_timers(t_chip8 chip8);
+void chip8_draw_sprite(t_chip8 chip8, uint8_t x_pos, uint8_t y_pos,
+                       uint8_t height);
 #endif // !CPU_H
