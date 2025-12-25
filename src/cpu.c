@@ -133,6 +133,10 @@ void chip8_draw_sprite(t_chip8 chip8, uint8_t x_pos, uint8_t y_pos,
 
 void chip8_cycle(t_chip8 chip8) {
 
+  // If we wait for a keytouch (Fx0A)
+  if (chip8->waiting_for_key_register)
+    return;
+
   // Fetch : opcodes are 2 bytes. Need to merge
   uint16_t opcode = (chip8->memory[chip8->program_counter] << 8) |
                     chip8->memory[chip8->program_counter + 1];
@@ -155,10 +159,34 @@ void chip8_cycle(t_chip8 chip8) {
     if (opcode == 0x00E0)
       memset(chip8->display, 0,
              (DISPLAY_HEIGHT * DISPLAY_WIDTH) * sizeof(uint8_t));
+
+    else if (opcode == 0x00EE) {
+      chip8->stack_pointer--;
+      chip8->program_counter = chip8->stack[chip8->stack_pointer];
+    }
     break;
 
   case 0x1:
     chip8->program_counter = nnn;
+    break;
+
+  case 0x2:
+    chip8->stack[chip8->stack_pointer] = chip8->program_counter;
+    chip8->stack_pointer++;
+    chip8->program_counter = nnn;
+    break;
+
+  case 0x3:
+    if (chip8->registers[x] == kk)
+      chip8->program_counter += 2;
+    break;
+
+  case 0x4:
+    if (chip8->registers[x] != kk)
+      chip8->program_counter += 2;
+    break;
+
+  case 0x5:
     break;
 
   case 0x6:

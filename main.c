@@ -25,7 +25,8 @@ int main(int argc, char **argv) {
   }
 
   uint32_t frame_start = 0, frame_time = 0;
-  const uint32_t frame_delay = 1000 / 60; // 60 FPS : One frame each 16 ms
+  const uint32_t FPS = 60;
+  const uint32_t frame_delay = 1000 / FPS; // 60 FPS : One frame each 16 ms
 
   bool running = true;
   SDL_Event event;

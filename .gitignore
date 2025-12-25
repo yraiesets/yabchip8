@@ -6,4 +6,3 @@ Makefile
 cmake_install.cmake
 build/
 .cache/
-docs/
