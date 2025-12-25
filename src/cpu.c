@@ -70,6 +70,8 @@ bool chip8_load_rom(t_chip8 chip8, const char *filename) {
   const size_t bytes_read =
       fread(&chip8->memory[ROM_START], sizeof(uint8_t), rom_size, rom);
 
+  fclose(rom);
+
   return bytes_read == rom_size;
 }
 
@@ -77,7 +79,7 @@ void chip8_update_timers(t_chip8 chip8) {
   if (chip8->delay_timer > 0)
     chip8->delay_timer--;
   if (chip8->sound_timer > 0)
-    chip8->delay_timer--;
+    chip8->sound_timer--;
 }
 
 void chip8_draw_sprite(t_chip8 chip8, uint8_t x_pos, uint8_t y_pos,
@@ -140,7 +142,7 @@ void chip8_cycle(t_chip8 chip8) {
 
   // Decode
   uint8_t instruction_nibble = (opcode >> 12) & 0x0F;
-  uint16_t nnn = (opcode >> 4) & 0x0FFF;
+  uint16_t nnn = opcode & 0x0FFF;
   uint8_t nibble = opcode & 0x000F;
   uint8_t x = (opcode >> 8) & 0x0F;
   uint8_t y = (opcode >> 4) & 0x0F;
@@ -172,7 +174,11 @@ void chip8_cycle(t_chip8 chip8) {
     break;
 
   case 0xD:
-    chip8_draw_sprite(chip8, x, y, nibble);
+    chip8_draw_sprite(chip8, chip8->registers[x], chip8->registers[y], nibble);
     break;
   }
 }
+
+uint8_t *chip8_get_display(t_chip8 chip8) { return chip8->display; }
+bool chip8_get_draw_flag(t_chip8 chip8) { return chip8->draw_flag; }
+void chip8_set_draw_flag(t_chip8 chip8, bool flag) { chip8->draw_flag = flag; }

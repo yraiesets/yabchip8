@@ -1,5 +1,6 @@
 #include "../includes/display.h"
 #include <SDL2/SDL.h>
+#include <SDL_render.h>
 #include <stdint.h>
 #include <stdio.h>
 
@@ -79,9 +80,24 @@ void display_destroy(t_display display) {
 }
 
 void display_render(t_display display, t_chip8 chip8) {
+
+  uint8_t *chip8_display = chip8_get_display(chip8);
+
   // Convert buffer 0/1 en pixels
   for (int i = 0; i < DISPLAY_WIDTH * DISPLAY_HEIGHT; i++) {
+    display->pixels[i] = chip8_display[i] ? COLOR_FG : COLOR_BG;
   }
 
-  // Update Texte
+  // Update Texture
+  SDL_UpdateTexture(display->texture, NULL, display->pixels,
+                    DISPLAY_WIDTH * sizeof(uint32_t));
+
+  // Erase Renderer
+  SDL_RenderClear(display->renderer);
+
+  // Draw texture (stretch on full window)
+  SDL_RenderCopy(display->renderer, display->texture, NULL, NULL);
+
+  // Show
+  SDL_RenderPresent(display->renderer);
 }

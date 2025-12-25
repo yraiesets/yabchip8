@@ -15,6 +15,6 @@ if(CMAKE_EXPORT_COMPILE_COMMANDS)
       ${CMAKE_SOURCE_DIR}/compile_commands.json)
 endif()
 
-add_executable(yabchip8 main.c src/disassembler.c includes/disassembler.h)
+add_executable(yabchip8 main.c src/display.c src/cpu.c)
 
 target_link_libraries(yabchip8 PRIVATE SDL2::SDL2)
