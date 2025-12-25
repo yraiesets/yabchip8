@@ -1070,6 +1070,7 @@ D.1 - INITIALISATION SDL2
 -------------------------------------------------------------------------------
 
 #include <SDL2/SDL.h>
+#include "cpu.h"  // Pour DISPLAY_WIDTH et DISPLAY_HEIGHT
 
 // Configuration de la fenetre
 #define WINDOW_TITLE    "CHIP-8 Emulator"
