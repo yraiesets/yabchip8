@@ -2,8 +2,6 @@
 #include "includes/cpu.h"
 #include "includes/display.h"
 #include "includes/keypad.h"
-#include <SDL_events.h>
-#include <SDL_timer.h>
 #include <stdint.h>
 #include <stdlib.h>
 

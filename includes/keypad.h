@@ -2,7 +2,7 @@
 #define KEYPAD_H
 
 #include "cpu.h"
-#include <SDL_scancode.h>
+#include <SDL2/SDL_scancode.h>
 #include <stdbool.h>
 
 int get_chip8_key(SDL_Scancode scancode);

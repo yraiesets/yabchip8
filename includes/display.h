@@ -4,7 +4,7 @@
 #include "../includes/cpu.h"
 
 // Windows Configuration
-#define WINDOW_TITLE "Yet Another CHIP-8 EMULATOR - YABCHIP8"
+#define WINDOW_TITLE "Yet Another Basic CHIP-8 EMULATOR - YABCHIP8"
 #define SCALE_FACTOR 10 // 64 * 10 = 640 & 32*10 = 320
 #define WINDOW_HEIGHT (DISPLAY_HEIGHT * SCALE_FACTOR)
 #define WINDOW_WIDTH (DISPLAY_WIDTH * SCALE_FACTOR)
