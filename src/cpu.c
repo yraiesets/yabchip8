@@ -147,10 +147,10 @@ void chip8_cycle(t_chip8 chip8) {
   // Decode
   uint8_t instruction_nibble = (opcode >> 12) & 0x0F;
   uint16_t nnn = opcode & 0x0FFF;
-  uint8_t nibble = opcode & 0x000F;
   uint8_t x = (opcode >> 8) & 0x0F;
   uint8_t y = (opcode >> 4) & 0x0F;
   uint8_t kk = opcode & 0x00FF;
+  uint8_t nibble = opcode & 0x000F;
 
   // Execute
   switch (instruction_nibble) {
@@ -187,6 +187,8 @@ void chip8_cycle(t_chip8 chip8) {
     break;
 
   case 0x5:
+    if (chip8->registers[x] == chip8->registers[y])
+      chip8->program_counter += 2;
     break;
 
   case 0x6:
@@ -197,16 +199,147 @@ void chip8_cycle(t_chip8 chip8) {
     chip8->registers[x] += kk;
     break;
 
+  case 0x8: {
+    switch (nibble) {
+    case 0x0:
+      chip8->registers[x] = chip8->registers[y];
+      break;
+    case 0x1:
+      chip8->registers[x] |= chip8->registers[y];
+      chip8->registers[0xF] = 0;
+      break;
+    case 0x2:
+      chip8->registers[x] &= chip8->registers[y];
+      chip8->registers[0xF] = 0;
+      break;
+    case 0x3:
+      chip8->registers[x] ^= chip8->registers[y];
+      chip8->registers[0xF] = 0;
+      break;
+    case 0x4: {
+      uint16_t sum = chip8->registers[x] + chip8->registers[y];
+      chip8->registers[x] = sum & 0x00FF;
+      chip8->registers[0xF] = (sum > 255) ? 1 : 0;
+    } break;
+    case 0x5: {
+      uint8_t vx = chip8->registers[x];
+      uint8_t vy = chip8->registers[y];
+      chip8->registers[x] = vx - vy;
+      chip8->registers[0xF] = (vx >= vy) ? 1 : 0;
+    } break;
+    case 0x6: {
+      uint8_t lsb = chip8->registers[x] & 0x01;
+      chip8->registers[x] >>= 0x1;
+      chip8->registers[0xF] = lsb;
+    } break;
+    case 0x7: {
+      uint8_t vx = chip8->registers[x];
+      uint8_t vy = chip8->registers[y];
+      chip8->registers[x] = vy - vx;
+      chip8->registers[0xF] = (vy >= vx) ? 1 : 0;
+    } break;
+    case 0xE: {
+      uint8_t msb = (chip8->registers[x] >> 0x7) & 0x01;
+      chip8->registers[x] <<= 0x1;
+      chip8->registers[0xF] = msb;
+    } break;
+    }
+  } break;
+
+  case 0x9:
+    if (chip8->registers[x] != chip8->registers[y])
+      chip8->program_counter += 2;
+    break;
+
   case 0xA:
     chip8->index_register = nnn;
+    break;
+
+  case 0xB:
+    chip8->program_counter = nnn + chip8->registers[0x0];
+    break;
+
+  case 0xC:
+    chip8->registers[x] = (rand() % 256) & kk;
     break;
 
   case 0xD:
     chip8_draw_sprite(chip8, chip8->registers[x], chip8->registers[y], nibble);
     break;
+
+  case 0xE:
+    switch (kk) {
+    case 0x9E:
+      if (chip8->keypad[chip8->registers[x]])
+        chip8->program_counter += 2;
+      break;
+    case 0xA1:
+      if (!chip8->keypad[chip8->registers[x]])
+        chip8->program_counter += 2;
+      break;
+    }
+    break;
+
+  case 0xF:
+    switch (kk) {
+    case 0x07:
+      chip8->registers[x] = chip8->delay_timer;
+      break;
+    case 0x0A:
+      chip8->waiting_for_key_register = true;
+      chip8->key_register = x;
+      break;
+    case 0x15:
+      chip8->delay_timer = chip8->registers[x];
+      break;
+    case 0x18:
+      chip8->sound_timer = chip8->registers[x];
+      break;
+
+    case 0x1E:
+      chip8->index_register += chip8->registers[x];
+      break;
+
+    case 0x29:
+      chip8->index_register = FONTSET_START + (5 * chip8->registers[x]);
+      break;
+
+    case 0x33: {
+      uint8_t vx = chip8->registers[x];
+
+      chip8->memory[chip8->index_register + 2] = vx % 10;
+      vx /= 10;
+
+      chip8->memory[chip8->index_register + 1] = vx % 10;
+      vx /= 10;
+
+      chip8->memory[chip8->index_register] = vx % 10;
+    } break;
+
+    case 0x55:
+      for (int i = 0; i <= x; i++) {
+        chip8->memory[chip8->index_register + i] = chip8->registers[i];
+      }
+      break;
+
+    case 0x65:
+      for (int i = 0; i <= x; i++) {
+        chip8->registers[i] = chip8->memory[chip8->index_register + i];
+      }
+      break;
+    }
+    break;
   }
 }
 
 uint8_t *chip8_get_display(t_chip8 chip8) { return chip8->display; }
+uint8_t *chip8_get_keypad(t_chip8 chip8) { return chip8->keypad; }
+uint8_t chip8_get_sound_timer(t_chip8 chip8) { return chip8->sound_timer; }
 bool chip8_get_draw_flag(t_chip8 chip8) { return chip8->draw_flag; }
 void chip8_set_draw_flag(t_chip8 chip8, bool flag) { chip8->draw_flag = flag; }
+void chip8_key_pressed(t_chip8 chip8, uint8_t key) {
+  if (chip8->waiting_for_key_register) {
+    chip8->registers[chip8->key_register] = key;
+    chip8->waiting_for_key_register = false;
+  }
+}

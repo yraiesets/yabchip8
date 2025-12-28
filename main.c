@@ -1,8 +1,15 @@
+#include "includes/audio.h"
 #include "includes/cpu.h"
 #include "includes/display.h"
+#include "includes/keypad.h"
 #include <SDL_events.h>
 #include <SDL_timer.h>
+#include <stdint.h>
 #include <stdlib.h>
+
+#define TARGET_FPS 60
+#define CYCLES_PER_FRAME 10 // 10 * 60 = 600 Hz CPU
+#define FRAME_DELAY 1000 / TARGET_FPS
 
 int main(int argc, char **argv) {
 
@@ -24,29 +31,25 @@ int main(int argc, char **argv) {
     exit(EXIT_FAILURE);
   }
 
-  uint32_t frame_start = 0, frame_time = 0;
-  const uint32_t FPS = 60;
-  const uint32_t frame_delay = 1000 / FPS; // 60 FPS : One frame each 16 ms
+  t_audio audio = init_audio();
 
   bool running = true;
-  SDL_Event event;
 
   while (running) {
 
-    while (SDL_PollEvent(&event)) {
+    uint32_t frame_start = SDL_GetTicks();
 
-      if (event.type == SDL_QUIT) {
-        running = false;
-      }
-    }
-
-    frame_start = SDL_GetTicks();
+    running = handle_input(chip8);
 
     // Most games on CHIP8 can run at 600 instructions/second. So we need 10
     // cycles each frame (60 FPS * 10 cycles = 600 instructions/second)
-    for (int i = 0; i < 10; i++) {
+    for (int i = 0; i < CYCLES_PER_FRAME; i++) {
       chip8_cycle(chip8);
     }
+
+    chip8_update_timers(chip8);
+
+    audio_update(audio, chip8);
 
     // Draw if necessary
     if (chip8_get_draw_flag(chip8)) {
@@ -55,13 +58,14 @@ int main(int argc, char **argv) {
     }
 
     // Limit FPS to 60
-    frame_time = SDL_GetTicks() - frame_start;
-    if (frame_time < frame_delay) {
-      SDL_Delay(frame_delay - frame_time);
+    uint32_t frame_time = SDL_GetTicks() - frame_start;
+    if (frame_time < FRAME_DELAY) {
+      SDL_Delay(FRAME_DELAY - frame_time);
     }
   }
 
   display_destroy(display);
+  close_audio(audio);
   chip8_destroy(chip8);
 
   exit(EXIT_SUCCESS);
