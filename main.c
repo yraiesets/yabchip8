@@ -39,6 +39,8 @@ int main(int argc, char **argv) {
 
     uint32_t frame_start = SDL_GetTicks();
 
+    chip8_set_sprite_drawn_this_frame(chip8, false);
+
     running = handle_input(chip8);
 
     // Most games on CHIP8 can run at 600 instructions/second. So we need 10

@@ -49,4 +49,5 @@ uint8_t chip8_get_sound_timer(t_chip8 chip8);
 bool chip8_get_draw_flag(t_chip8 chip8);
 void chip8_set_draw_flag(t_chip8 chip8, bool flag);
 void chip8_key_pressed(t_chip8 chip8, uint8_t key);
+void chip8_set_sprite_drawn_this_frame(t_chip8 chip8, bool flag);
 #endif // !CPU_H

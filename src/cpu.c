@@ -20,6 +20,7 @@ struct chip8 {
   uint16_t stack[STACK_SIZE];
   bool draw_flag;
   bool waiting_for_key_register;
+  bool sprite_drawn_this_frame;
 };
 
 t_chip8 chip8_create(void) {
@@ -50,6 +51,7 @@ void chip8_reset(t_chip8 chip8) {
   chip8->key_register = 0;
   chip8->draw_flag = false;
   chip8->waiting_for_key_register = false;
+  chip8->sprite_drawn_this_frame = false;
 
   memcpy(&chip8->memory[FONTSET_START], fontset, FONTSET_SIZE);
 }
@@ -84,6 +86,12 @@ void chip8_update_timers(t_chip8 chip8) {
 
 void chip8_draw_sprite(t_chip8 chip8, uint8_t x_pos, uint8_t y_pos,
                        uint8_t height) {
+
+  if (chip8->sprite_drawn_this_frame) {
+    chip8->program_counter -= 2;
+    return;
+  }
+
   // Wrapping
   x_pos %= DISPLAY_WIDTH;
   y_pos %= DISPLAY_HEIGHT;
@@ -129,6 +137,7 @@ void chip8_draw_sprite(t_chip8 chip8, uint8_t x_pos, uint8_t y_pos,
 
   // Signal that we need to draw again
   chip8->draw_flag = true;
+  chip8->sprite_drawn_this_frame = true;
 }
 
 void chip8_cycle(t_chip8 chip8) {
@@ -228,8 +237,8 @@ void chip8_cycle(t_chip8 chip8) {
       chip8->registers[0xF] = (vx >= vy) ? 1 : 0;
     } break;
     case 0x6: {
-      uint8_t lsb = chip8->registers[x] & 0x01;
-      chip8->registers[x] >>= 0x1;
+      uint8_t lsb = chip8->registers[y] & 0x01;
+      chip8->registers[x] = chip8->registers[y] >>= 0x1;
       chip8->registers[0xF] = lsb;
     } break;
     case 0x7: {
@@ -239,8 +248,8 @@ void chip8_cycle(t_chip8 chip8) {
       chip8->registers[0xF] = (vy >= vx) ? 1 : 0;
     } break;
     case 0xE: {
-      uint8_t msb = (chip8->registers[x] >> 0x7) & 0x01;
-      chip8->registers[x] <<= 0x1;
+      uint8_t msb = (chip8->registers[y] >> 0x7) & 0x01;
+      chip8->registers[x] = chip8->registers[y] <<= 0x1;
       chip8->registers[0xF] = msb;
     } break;
     }
@@ -320,12 +329,14 @@ void chip8_cycle(t_chip8 chip8) {
       for (int i = 0; i <= x; i++) {
         chip8->memory[chip8->index_register + i] = chip8->registers[i];
       }
+      chip8->index_register += x + 1;
       break;
 
     case 0x65:
       for (int i = 0; i <= x; i++) {
         chip8->registers[i] = chip8->memory[chip8->index_register + i];
       }
+      chip8->index_register += x + 1;
       break;
     }
     break;
@@ -342,4 +353,7 @@ void chip8_key_pressed(t_chip8 chip8, uint8_t key) {
     chip8->registers[chip8->key_register] = key;
     chip8->waiting_for_key_register = false;
   }
+}
+void chip8_set_sprite_drawn_this_frame(t_chip8 chip8, bool flag) {
+  chip8->sprite_drawn_this_frame = flag;
 }
