@@ -22,7 +22,28 @@ int main(int argc, char **argv) {
     exit(EXIT_FAILURE);
   }
 
-  t_display display = display_create();
+  SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO);
+
+  SDL_Window *window = SDL_CreateWindow(
+      WINDOW_TITLE, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+      WINDOW_WIDTH, WINDOW_HEIGHT, SDL_WINDOW_SHOWN);
+
+  if (window == NULL) {
+    fprintf(stderr, "SDL_CreateWindow error : %s\n", SDL_GetError());
+    chip8_destroy(chip8);
+    exit(EXIT_FAILURE);
+  }
+
+  SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
+
+  if (renderer == NULL) {
+    fprintf(stderr, "SDL_CreateRenderer error : %s\n", SDL_GetError());
+    SDL_DestroyWindow(window);
+    chip8_destroy(chip8);
+    exit(EXIT_FAILURE);
+  }
+
+  t_display display = display_create(renderer);
 
   if (display == NULL) {
     chip8_destroy(chip8);
