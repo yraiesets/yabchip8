@@ -41,7 +41,7 @@ int get_chip8_key(SDL_Scancode scancode) {
   }
 }
 
-bool handle_input(t_chip8 chip8) {
+t_input_result handle_input(t_chip8 chip8) {
 
   SDL_Event event;
 
@@ -49,14 +49,14 @@ bool handle_input(t_chip8 chip8) {
     switch (event.type) {
 
     case SDL_QUIT:
-      return false;
+      return INPUT_QUIT;
 
     case SDL_KEYDOWN: {
       int key = get_chip8_key(event.key.keysym.scancode);
       if (key != -1)
         chip8_get_keypad(chip8)[key] = 1;
       if (event.key.keysym.scancode == SDL_SCANCODE_ESCAPE)
-        return false;
+        return INPUT_BACK;
     } break;
 
     case SDL_KEYUP: {
@@ -69,5 +69,5 @@ bool handle_input(t_chip8 chip8) {
     }
   }
 
-  return true;
+  return INPUT_CONTINUE;
 }

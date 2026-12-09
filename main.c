@@ -52,9 +52,9 @@ int main(int argc, char **argv) {
 
   t_audio audio = init_audio();
 
-  bool running = true;
+  t_input_result running = INPUT_CONTINUE;
 
-  while (running) {
+  while (running == INPUT_CONTINUE) {
 
     uint32_t frame_start = SDL_GetTicks();
 
