@@ -5,7 +5,7 @@
 #include "../includes/cpu.h"
 
 // Windows Configuration
-#define WINDOW_TITLE "YABCHIP-8 - Made by Pte Raies - All Rights NOT Reserved :)"
+#define WINDOW_TITLE "YABCHIP-8 - Made by Pte Raies"
 #define SCALE_FACTOR 10 // 64 * 10 = 640 & 32*10 = 320
 #define WINDOW_HEIGHT (DISPLAY_HEIGHT * SCALE_FACTOR)
 #define WINDOW_WIDTH (DISPLAY_WIDTH * SCALE_FACTOR)

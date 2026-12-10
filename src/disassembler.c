@@ -4,232 +4,298 @@
 
 #define PROGRAM_SPACE 0x200
 
-struct rom {
+struct rom
+{
   uint8_t *content;
   size_t size;
 };
 
-void decode_op(uint8_t *content, int program_counter) {
+static void decode_op(uint8_t first_byte, uint8_t second_byte, char *out,
+                      size_t len)
+{
 
-  printf("%04X\t %02X%02X\t", program_counter, content[program_counter],
-         content[program_counter + 1]);
+  uint8_t first_nibble = first_byte >> 0x4;
+  uint8_t second_nibble = first_byte & 0x0F;
+  uint8_t third_nibble = (second_byte & 0xF0) >> 0x4;
+  uint8_t fourth_nibble = second_byte & 0x0F;
+  uint16_t address = (second_nibble << 0x8) | second_byte;
 
-  uint8_t first_nibble =
-      content[program_counter] >> 0x4; // First nibble of first byte
-  uint8_t second_nibble =
-      content[program_counter] & 0x0F; // Second nibble of first byte
-  uint8_t second_byte = content[program_counter + 1];
-
-  switch (first_nibble) {
+  switch (first_nibble)
+  {
 
   case 0x0:
-
-    switch (second_byte) {
+    switch (second_byte)
+    {
     case 0xE0:
-      puts("CLS");
+      snprintf(out, len, "CLS");
       break;
     case 0xEE:
-      puts("RET");
+      snprintf(out, len, "RET");
       break;
     default:
-      puts("Unknown 0 Opcode");
+      snprintf(out, len, "Unknown 0 Opcode");
       break;
     }
-
     break;
 
   case 0x1:
-    printf("JP %03X\n", (second_nibble << 0x8) | second_byte);
+    snprintf(out, len, "JP %03X", address);
     break;
   case 0x2:
-    printf("CALL %03X\n", (second_nibble << 0x8) | second_byte);
+    snprintf(out, len, "CALL %03X", address);
     break;
   case 0x3:
-    printf("SE V%X, %02X\n", second_nibble, second_byte);
+    snprintf(out, len, "SE V%X, %02X", second_nibble, second_byte);
     break;
   case 0x4:
-    printf("SNE V%X, %02X\n", second_nibble, second_byte);
+    snprintf(out, len, "SNE V%X, %02X", second_nibble, second_byte);
     break;
   case 0x5:
-    printf("SE V%X, V%X\n", second_nibble, (second_byte & 0xF0) >> 0x4);
+    snprintf(out, len, "SE V%X, V%X", second_nibble, third_nibble);
     break;
   case 0x6:
-    printf("LD V%X, %02X\n", second_nibble, second_byte);
+    snprintf(out, len, "LD V%X, %02X", second_nibble, second_byte);
     break;
   case 0x7:
-    printf("ADD V%X, %02X\n", second_nibble, second_byte);
+    snprintf(out, len, "ADD V%X, %02X", second_nibble, second_byte);
     break;
 
   case 0x8:
-
-    switch (second_byte & 0x0F) {
+    switch (fourth_nibble)
+    {
     case 0x0:
-      printf("LD V%X, V%X\n", second_nibble, (second_byte & 0xF0) >> 0x4);
+      snprintf(out, len, "LD V%X, V%X", second_nibble, third_nibble);
       break;
     case 0x1:
-      printf("OR V%X, V%X\n", second_nibble, (second_byte & 0xF0) >> 0x4);
+      snprintf(out, len, "OR V%X, V%X", second_nibble, third_nibble);
       break;
     case 0x2:
-      printf("AND V%X, V%X\n", second_nibble, (second_byte & 0xF0) >> 0x4);
+      snprintf(out, len, "AND V%X, V%X", second_nibble, third_nibble);
       break;
     case 0x3:
-      printf("XOR V%X, V%X\n", second_nibble, (second_byte & 0xF0) >> 0x4);
+      snprintf(out, len, "XOR V%X, V%X", second_nibble, third_nibble);
       break;
     case 0x4:
-      printf("ADD V%X, V%X\n", second_nibble, (second_byte & 0xF0) >> 0x4);
+      snprintf(out, len, "ADD V%X, V%X", second_nibble, third_nibble);
       break;
     case 0x5:
-      printf("SUB V%X, V%X\n", second_nibble, (second_byte & 0xF0) >> 0x4);
+      snprintf(out, len, "SUB V%X, V%X", second_nibble, third_nibble);
       break;
     case 0x6:
-      printf("SHR V%X\n", second_nibble);
+      snprintf(out, len, "SHR V%X", second_nibble);
       break;
     case 0x7:
-      printf("SUBN V%X, V%X\n", second_nibble, (second_byte & 0xF0) >> 0x4);
+      snprintf(out, len, "SUBN V%X, V%X", second_nibble, third_nibble);
       break;
     case 0xE:
-      printf("SHL V%X\n", second_nibble);
+      snprintf(out, len, "SHL V%X", second_nibble);
       break;
     default:
-      puts("Unknown 8 Opcode");
+      snprintf(out, len, "Unknown 8 Opcode");
       break;
     }
-
     break;
 
   case 0x9:
-    printf("SNE V%X, V%X\n", second_nibble, (second_byte & 0xF0) >> 0x4);
+    snprintf(out, len, "SNE V%X, V%X", second_nibble, third_nibble);
     break;
   case 0xA:
-    printf("LD I, %03X\n", (second_nibble << 0x8) | second_byte);
+    snprintf(out, len, "LD I, %03X", address);
     break;
   case 0xB:
-    printf("JP V0, %03X\n", (second_nibble << 0x8) | second_byte);
+    snprintf(out, len, "JP V0, %03X", address);
     break;
   case 0xC:
-    printf("RND V%X, %03X\n", second_nibble,
-           (second_nibble << 0x8) | second_byte);
+    snprintf(out, len, "RND V%X, %02X", second_nibble, second_byte);
     break;
-
   case 0xD:
-    const uint8_t first_nibble_second_byte =
-        content[program_counter + 1] >> 0x4;
-    const uint8_t second_nibble_second_bye =
-        content[program_counter + 1] & 0x0F;
-    printf("DRW V%X, V%X, %X\n", second_nibble, first_nibble_second_byte,
-           second_nibble_second_bye);
+    snprintf(out, len, "DRW V%X, V%X, %X", second_nibble, third_nibble,
+             fourth_nibble);
     break;
 
   case 0xE:
-
-    switch (second_byte) {
+    switch (second_byte)
+    {
     case 0x9E:
-      printf("SKP V%X\n", second_nibble);
+      snprintf(out, len, "SKP V%X", second_nibble);
       break;
     case 0xA1:
-      printf("SKNP V%X\n", second_nibble);
+      snprintf(out, len, "SKNP V%X", second_nibble);
       break;
     default:
-      puts("Unknown E Opcode");
+      snprintf(out, len, "Unknown E Opcode");
+      break;
     }
-
     break;
 
   case 0xF:
-
-    switch (second_byte) {
+    switch (second_byte)
+    {
     case 0x07:
-      printf("LD V%X, DT\n", second_nibble);
+      snprintf(out, len, "LD V%X, DT", second_nibble);
       break;
     case 0x0A:
-      printf("LD V%X, K\n", second_nibble);
+      snprintf(out, len, "LD V%X, K", second_nibble);
       break;
     case 0x15:
-      printf("LD DT, V%X\n", second_nibble);
+      snprintf(out, len, "LD DT, V%X", second_nibble);
       break;
     case 0x18:
-      printf("LD ST, V%X\n", second_nibble);
+      snprintf(out, len, "LD ST, V%X", second_nibble);
       break;
     case 0x1E:
-      printf("ADD I, V%X\n", second_nibble);
+      snprintf(out, len, "ADD I, V%X", second_nibble);
       break;
     case 0x29:
-      printf("LD F, V%X\n", second_nibble);
+      snprintf(out, len, "LD F, V%X", second_nibble);
       break;
     case 0x33:
-      printf("LD B, V%X\n", second_nibble);
+      snprintf(out, len, "LD B, V%X", second_nibble);
       break;
     case 0x55:
-      printf("LD [I], V%X\n", second_nibble);
+      snprintf(out, len, "LD [I], V%X", second_nibble);
       break;
     case 0x65:
-      printf("LD V%X, [I]\n", second_nibble);
+      snprintf(out, len, "LD V%X, [I]", second_nibble);
       break;
     default:
-      puts("Unknown F Opcode");
+      snprintf(out, len, "Unknown F Opcode");
+      break;
     }
-
     break;
 
   default:
-    puts("Not yet implemented");
+    snprintf(out, len, "Not yet implemented");
+    break;
   }
 }
 
-t_rom load_rom_in_memory(const char *rom_path) {
+t_rom load_rom_in_memory(const char *rom_path)
+{
 
-  t_rom rom = (t_rom)malloc(sizeof(struct rom));
+  FILE *fp = fopen(rom_path, "rb");
 
-  if (rom == NULL) {
-    fprintf(stderr, "Error while allocating memory. Try again.\n");
-    exit(EXIT_FAILURE);
-  }
-
-  FILE *fp = NULL;
-
-  fp = fopen(rom_path, "rb");
-
-  if (fp == NULL) {
+  if (fp == NULL)
+  {
     fprintf(stderr, "Error while loading rom %s. Try again.\n", rom_path);
-    exit(EXIT_FAILURE);
+    return NULL;
   }
 
   fseek(fp, 0, SEEK_END);
-  rom->size = ftell(fp);
+  long size = ftell(fp);
   fseek(fp, 0, SEEK_SET);
 
+  if (size <= 0)
+  {
+    fprintf(stderr, "Error while parsing rom %s. Try again\n", rom_path);
+    fclose(fp);
+    return NULL;
+  }
+
+  t_rom rom = (t_rom)malloc(sizeof(struct rom));
+
+  if (rom == NULL)
+  {
+    fprintf(stderr, "Error while allocating memory. Try again.\n");
+    fclose(fp);
+    return NULL;
+  }
+
+  rom->size = (size_t)size;
   rom->content =
       (uint8_t *)malloc((rom->size + PROGRAM_SPACE) * sizeof(uint8_t));
 
-  if (rom->content == NULL) {
+  if (rom->content == NULL)
+  {
     fprintf(stderr, "Error while allocating rom memory. Try again.\n");
-    exit(EXIT_FAILURE);
+    free(rom);
+    fclose(fp);
+    return NULL;
   }
 
   const size_t bytes_read =
       fread(rom->content + PROGRAM_SPACE, sizeof(uint8_t), rom->size, fp);
 
-  if (bytes_read != rom->size) {
-    fprintf(stderr, "Error while parsing rom %s. Try again\n", rom_path);
-    exit(EXIT_FAILURE);
-  }
-
   fclose(fp);
+
+  if (bytes_read != rom->size)
+  {
+    fprintf(stderr, "Error while parsing rom %s. Try again\n", rom_path);
+    free_rom_from_memory(rom);
+    return NULL;
+  }
 
   return rom;
 }
 
-void disassemble_rom(t_rom rom) {
+size_t rom_get_size(t_rom rom) { return rom->size; }
+
+size_t disassembler_line_count(t_rom rom) { return (rom->size + 1) / 2; }
+
+void disassemble_line(t_rom rom, size_t index, char *out, size_t len)
+{
+
+  size_t offset = index * 2;
+  size_t address = PROGRAM_SPACE + offset;
+  uint8_t first_byte = rom->content[address];
+
+  if (offset + 1 >= rom->size)
+  {
+    snprintf(out, len, "%04zX  %02X    (single byte)", address, first_byte);
+    return;
+  }
+
+  uint8_t second_byte = rom->content[address + 1];
+  char instruction[32];
+
+  decode_op(first_byte, second_byte, instruction, sizeof(instruction));
+  snprintf(out, len, "%04zX  %02X%02X  %s", address, first_byte, second_byte,
+           instruction);
+}
+
+bool disassembler_save(t_rom rom, const char *path)
+{
+
+  FILE *fp = fopen(path, "w");
+
+  if (fp == NULL)
+  {
+    fprintf(stderr, "Error while creating %s.\n", path);
+    return false;
+  }
+
+  char line[DISASM_LINE_LEN];
+
+  fprintf(fp, "Address\tOpcode\tNotes\n");
+
+  for (size_t i = 0; i < disassembler_line_count(rom); i++)
+  {
+    disassemble_line(rom, i, line, sizeof(line));
+    fprintf(fp, "%s\n", line);
+  }
+
+  return fclose(fp) == 0;
+}
+
+void disassemble_rom(t_rom rom)
+{
+
+  char line[DISASM_LINE_LEN];
 
   printf("Address\tOpcode\tNotes\n");
 
-  for (int program_counter = PROGRAM_SPACE;
-       program_counter < rom->size + PROGRAM_SPACE; program_counter += 2) {
-    decode_op(rom->content, program_counter);
+  for (size_t i = 0; i < disassembler_line_count(rom); i++)
+  {
+    disassemble_line(rom, i, line, sizeof(line));
+    printf("%s\n", line);
   }
 }
 
-void free_rom_from_memory(t_rom rom) {
-  free(rom->content);
-  free(rom);
+void free_rom_from_memory(t_rom rom)
+{
+  if (rom != NULL)
+  {
+    free(rom->content);
+    free(rom);
+  }
 }
